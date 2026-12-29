@@ -195,6 +195,9 @@ Get started with the TrustNode CLI:
 ```bash
 git clone https://github.com/ankurmakavana/trustnode.git
 cd trustnode
+cd cli
+composer install
+cd ..
 
 # Start the required TrustNode services
 docker compose -f compose.dev.yaml up -d

@@ -71,3 +71,20 @@ generate_wrapper.py
 live_install*.ps1
 rewrite*.php
 rewrite*.py
+
+# tokenade — per-project cache / scaffold flag / dedup refs
+.tokenade/
+
+# tokenade — legacy per-project embedding model cache (now global)
+.fastembed_cache/
+
+.agents/
+.cursor/
+.jetro/
+.kilo/
+.mcp.json
+.windsurfrules
+AGENT.md
+AGENTS.md
+CLAUDE.md
+.github/copilot-instructions.md
