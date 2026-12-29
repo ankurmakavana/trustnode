@@ -6,6 +6,7 @@ namespace TrustNode\Cli\Commands;
 
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -44,7 +45,8 @@ class StandaloneScanCommand extends Command
     protected function configure(): void
     {
         $this
-            ->addArgument('target', InputArgument::REQUIRED, 'GitHub repository URL or local folder path')
+            ->addArgument('target', InputArgument::REQUIRED, 'GitHub URL, local folder, list or status <id>')
+            ->addArgument('scan_id', InputArgument::OPTIONAL, 'Scan ID for scan status <id>')
             ->addOption('token-env', null, InputOption::VALUE_REQUIRED, 'Environment variable containing a GitHub token for private repositories')
             ->addOption('fail-on', null, InputOption::VALUE_REQUIRED, 'Exit 1 if findings exist at or above severity (low|medium|high|critical)')
             ->addOption('format', null, InputOption::VALUE_REQUIRED, 'Report format (pdf)', 'pdf')
@@ -54,6 +56,17 @@ class StandaloneScanCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $target = (string) $input->getArgument('target');
+        $id = $input->getArgument('scan_id');
+        if ($target === 'list' && $id === null) {
+            return (new HistoryCommand($this->store))->run(new ArrayInput([]), $output);
+        }
+        if ($target === 'status' && $id !== null) {
+            return (new LocalHistoryCommand('status', $this->store))->run(new ArrayInput(['id' => $id]), $output);
+        }
+        if ($id !== null) {
+            $output->writeln('<error>Expected scan <target>, scan list or scan status <id>.</error>');
+            return self::EXIT_ERROR;
+        }
         $failOn = $input->getOption('fail-on');
         if ($failOn !== null) {
             $failOn = strtolower(trim((string) $failOn));
@@ -143,6 +156,7 @@ class StandaloneScanCommand extends Command
             $scanRecord['version'] = $this->getApplication()?->getVersion() ?? '2.0.0';
             $writer = $this->reportWriter ?? new ReportWriter();
             $reportPaths = $writer->write($scanRecord, $outputDir);
+            $store->saveReportPath((int) $scanRecord['id'], $reportPaths[0]);
 
             $sev = $scanRecord['severity_counts'];
             $output->writeln('');

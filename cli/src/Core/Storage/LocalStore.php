@@ -83,6 +83,11 @@ CREATE TABLE IF NOT EXISTS scans (
     completed_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS scan_reports (
+    scan_id INTEGER PRIMARY KEY REFERENCES scans(id) ON DELETE CASCADE,
+    pdf_path TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS finding_identities (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     target TEXT NOT NULL,
@@ -379,6 +384,37 @@ SQL);
             unset($row['severity_counts_json'], $row['lifecycle_counts_json'], $row['checks_run_json'], $row['checks_failed_json']);
             return $row;
         }, $stmt->fetchAll());
+    }
+
+    public function saveReportPath(int $id, string $path): void
+    {
+        $absolute = realpath($path);
+        if ($absolute === false || !is_file($absolute)) {
+            throw new \RuntimeException('PDF report could not be located.');
+        }
+        $this->pdo->prepare('INSERT INTO scan_reports (scan_id, pdf_path) VALUES (?, ?)')->execute([$id, $absolute]);
+    }
+
+    public function getScan(int $id): ?array
+    {
+        $this->init();
+        $query = $this->pdo->prepare('SELECT scans.*, pdf_path FROM scans LEFT JOIN scan_reports ON scans.id = scan_reports.scan_id WHERE scans.id = ?');
+        $query->execute([$id]);
+        return $query->fetch() ?: null;
+    }
+
+    public function listTargets(): array
+    {
+        $this->init();
+        return $this->pdo->query('SELECT target, COUNT(*) AS total, MAX(id) AS latest FROM scans GROUP BY target ORDER BY latest DESC')->fetchAll();
+    }
+
+    public function listFindings(int $id): array
+    {
+        $this->init();
+        $query = $this->pdo->prepare('SELECT severity, title, path, line_number FROM findings WHERE scan_id = ? ORDER BY id');
+        $query->execute([$id]);
+        return $query->fetchAll();
     }
 
     private function getPreviousCompletedScan(string $target): ?array

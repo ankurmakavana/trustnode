@@ -4,7 +4,11 @@
 require __DIR__ . '/../vendor/autoload.php';
 
 use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 use TrustNode\Cli\Commands\HistoryCommand;
+use TrustNode\Cli\Commands\LocalHistoryCommand;
 use TrustNode\Cli\Commands\SetupCommand;
 use TrustNode\Cli\Commands\StandaloneDoctorCommand;
 use TrustNode\Cli\Commands\StandaloneScanCommand;
@@ -19,5 +23,20 @@ $application->add(new HistoryCommand());
 $application->add(new StandaloneDoctorCommand());
 $application->add(new UpdateCommand());
 $application->add(new UninstallCommand());
+
+foreach (['repositories', 'findings', 'report', 'status'] as $name) {
+    $application->add(new LocalHistoryCommand($name));
+}
+
+foreach (['start', 'stop', 'restart'] as $name) {
+    $command = new Command($name);
+    $command->setDescription('Explain standalone mode (no background service)');
+    $command->setCode(static function (InputInterface $input, OutputInterface $output): int {
+        $output->writeln('TrustNode runs in the foreground. There is no background service to manage.');
+        $output->writeln('Run trustnode setup once. Use trustnode doctor to check the installation.');
+        return Command::SUCCESS;
+    });
+    $application->add($command);
+}
 
 $application->run();

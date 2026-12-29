@@ -11,7 +11,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
-#[AsCommand(name: 'update', description: 'Update the installed checkout from origin/main')]
+#[AsCommand(name: 'update', description: 'Update the current main or master checkout from origin')]
 final class UpdateCommand extends Command
 {
     public function __construct(private readonly string $root = __DIR__ . '/../../..')
@@ -33,8 +33,9 @@ final class UpdateCommand extends Command
         }
 
         $check = $input->getOption('check');
-        if (!$check && $this->runTool(['git', 'branch', '--show-current']) !== 'main') {
-            $io->error('Switch the TrustNode checkout to main before updating.');
+        $branch = $this->runTool(['git', 'branch', '--show-current']);
+        if (!$check && !in_array($branch, ['main', 'master'], true)) {
+            $io->error('Switch the TrustNode checkout to main or master before updating.');
             return self::FAILURE;
         }
         if (!$check && $this->runTool(['git', 'status', '--porcelain', '--untracked-files=no']) !== '') {
@@ -42,8 +43,9 @@ final class UpdateCommand extends Command
             return self::FAILURE;
         }
 
-        $io->text('Checking origin/main...');
-        $this->runTool(['git', 'fetch', '--quiet', '--no-tags', 'origin', 'refs/heads/main']);
+        $upstream = $branch === 'master' ? 'master' : 'main';
+        $io->text("Checking origin/{$upstream}...");
+        $this->runTool(['git', 'fetch', '--quiet', '--no-tags', 'origin', 'refs/heads/' . $upstream]);
         $current = $this->runTool(['git', 'rev-parse', 'HEAD']);
         $latest = $this->runTool(['git', 'rev-parse', 'FETCH_HEAD']);
         if ($current === $latest) {
@@ -51,7 +53,7 @@ final class UpdateCommand extends Command
             return self::SUCCESS;
         }
         if ($this->runTool(['git', 'merge-base', 'HEAD', $latest]) !== $current) {
-            $io->error('Local commits differ from origin/main. Review the checkout manually.');
+            $io->error("Local commits differ from origin/{$upstream}. Review the checkout manually.");
             return self::FAILURE;
         }
 

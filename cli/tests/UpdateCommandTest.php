@@ -24,13 +24,19 @@ final class UpdateCommandTest extends TestCase
         GitHubArchiveFetcher::removeDirectory($this->dir);
     }
 
-    public function test_check_and_safe_install_from_local_origin(): void
+    public static function branches(): array
+    {
+        return [['main'], ['master']];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('branches')]
+    public function test_check_and_safe_install_from_local_origin(string $branch): void
     {
         $this->dir = sys_get_temp_dir() . '/tn-update-' . bin2hex(random_bytes(6));
         $origin = $this->dir . '/origin';
         $local = $this->dir . '/installed copy';
         mkdir($origin . '/cli', 0700, true);
-        $this->git($origin, 'init', '-q', '-b', 'main');
+        $this->git($origin, 'init', '-q', '-b', $branch);
         file_put_contents($origin . '/cli/composer.json', '{"name":"trustnode/fixture","require":{"php":">=8.2"}}');
         file_put_contents($origin . '/README.md', 'original');
         $this->git($origin, 'add', '.');

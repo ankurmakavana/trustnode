@@ -150,6 +150,48 @@ class StandaloneCliTest extends TestCase
         $this->assertStringContainsString($this->fixtureDir, $history->getDisplay());
     }
 
+    public function test_local_history_and_legacy_command_syntax(): void
+    {
+        $run = function (array $args, int $expected = 0): string {
+            $process = proc_open(
+                [PHP_BINARY, dirname(__DIR__) . '/bin/trustnode', ...$args],
+                [['pipe', 'r'], ['pipe', 'w'], ['redirect', 1]],
+                $pipes,
+                $this->tempDir,
+                ['TRUSTNODE_HOME' => $this->tempDir . '/isolated'] + getenv()
+            );
+            fclose($pipes[0]);
+            $result = stream_get_contents($pipes[1]);
+            fclose($pipes[1]);
+            self::assertSame($expected, proc_close($process), $result);
+            return $result;
+        };
+
+        foreach (['start', 'stop', 'restart'] as $name) {
+            self::assertStringContainsString('foreground', $run([$name]));
+        }
+        self::assertStringContainsString('No scans', $run(['status']));
+        $run(['scan', 'status', '99'], 1);
+        $run(['report', 'status'], 2);
+        file_put_contents($this->fixtureDir . '/example.php', '<?php echo 42;');
+        $run(['scan', $this->fixtureDir, '--output', $this->reportDir]);
+        self::assertSame($run(['history']), $run(['scan', 'list']));
+        self::assertStringContainsString('completed', $run(['scan', 'status', '1']));
+        self::assertStringContainsString('Scan #1', $run(['findings']));
+        self::assertStringContainsString('Scan #1', $run(['findings', '1']));
+        self::assertStringContainsString('Latest ID', $run(['repositories']));
+        $pdf = glob($this->reportDir . '/*.pdf')[0];
+        self::assertStringContainsString(basename($pdf), $run(['report', '1']));
+        self::assertStringContainsString('Report ready', $run(['report', 'status', '1']));
+        $copy = $this->tempDir . '/review copy.pdf';
+        $run(['report', 'download', '1', '-o', $copy]);
+        self::assertFileEquals($pdf, $copy);
+        $run(['report', 'download', '1', '-o', $copy], 1);
+        unlink($pdf);
+        $run(['report', 'status', '1'], 1);
+        self::assertFileExists($copy);
+    }
+
     public function test_invalid_target_exits_2(): void
     {
         $app = $this->createApp();

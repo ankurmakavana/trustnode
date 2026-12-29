@@ -14,7 +14,7 @@ Install Git, Composer and PHP 8.2+ with `pdo_sqlite`, `json`, `mbstring`, `zip`,
 
 **Linux and macOS**
 ```bash
-git clone https://github.com/ankurmakavana/trustnode.git
+git clone --branch master https://github.com/ankurmakavana/trustnode.git
 cd trustnode
 composer install --working-dir=cli
 mkdir -p "$HOME/.local/bin"
@@ -81,13 +81,31 @@ trustnode doctor
 | `trustnode scan <url or folder>` | Scan a GitHub repository or local folder and write one PDF |
 | `trustnode history --limit=5` | Show the last five scans (default 20 without `--limit`) |
 | `trustnode doctor` | Diagnose local environment problems |
-| `trustnode update --check` | Check for changes on `origin/main` without installing them |
+| `trustnode update --check` | Check the remote branch without installing changes |
 | `trustnode update` | Apply the latest fast-forward update and install locked CLI dependencies |
 | `trustnode uninstall` | Confirm removal of the launcher, local history and advisory cache |
 | `trustnode list` | List available commands |
 | `trustnode help scan` | Show usage for a command, e.g. `scan` |
 | `trustnode completion bash` | Print a shell completion script |
 | `trustnode --version` | Print the CLI version |
+
+## Scan history and PDF commands
+
+Use the local scan ID from `trustnode history`. Scans run in the foreground. Only saved scans appear in history.
+
+| Command | Local behavior |
+|---|---|
+| `trustnode scan list` | Same as `trustnode history`. Use `trustnode scan ./list` for a folder named list. |
+| `trustnode scan status <id>` | Show the saved scan status, target and finding count |
+| `trustnode repositories` | List previously scanned targets with scan counts and latest IDs |
+| `trustnode findings [id]` | Show finding titles, severity and locations for the latest or specified scan |
+| `trustnode report <id>` | Show the original PDF path |
+| `trustnode report status <id>` | Check whether the PDF is still available |
+| `trustnode report download <id> -o review.pdf` | Copy the saved PDF to a new file. Omit `-o` to use the original filename in the current directory. |
+| `trustnode status` | Show standalone mode and the latest saved scan |
+| `trustnode start`, `trustnode stop`, `trustnode restart` | Explain why these service commands have no effect in standalone mode |
+
+PDF paths are recorded locally for new scans. For older scans or moved files, open the original PDF manually. Report commands never rescan a target.
 
 ## Update
 
@@ -98,7 +116,7 @@ trustnode update --check
 trustnode update
 ```
 
-Use a clean `main` checkout. The updater stops on tracked edits or divergent commits. It never resets your checkout. If Composer fails after the code changes, run `composer install --working-dir=cli` from the checkout root before using the CLI again.
+Use a clean checkout. The updater follows `origin/main` on `main` and `origin/master` on `master`. The updater stops on tracked edits or divergent commits. It never resets your checkout. If Composer fails after the code changes, run `composer install --working-dir=cli` from the checkout root before using the CLI again.
 
 For older installations where `trustnode update` is missing, run these commands once from the TrustNode checkout on `main`:
 
