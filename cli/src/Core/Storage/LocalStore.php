@@ -340,6 +340,7 @@ SQL);
                 'completed_at' => $completedAt,
                 'files_scanned' => (int) ($stats['files_scanned'] ?? 0),
                 'files_skipped' => (int) ($stats['files_skipped'] ?? 0),
+                'skipped_reasons' => $stats['skipped_reasons'] ?? [],
                 'checks_run' => array_values($stats['checks_run'] ?? []),
                 'checks_failed' => array_values($stats['checks_failed'] ?? []),
                 'findings_count' => count($findings),

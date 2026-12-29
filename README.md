@@ -31,12 +31,21 @@ php cli/bin/trustnode scan https://github.com/owner/private-repo --token-env=GIT
 ```
 
 ### 4. Report & CI options
-Reports are written to `trustnode-reports/` (configurable with `--output`).
+Reports are written to `trustnode-reports/` (configurable with `--output`) in HTML, PDF, and JSON formats.
 ```bash
-php cli/bin/trustnode scan . --format=html,json --output=trustnode-reports
+php cli/bin/trustnode scan . --format=html,pdf,json --output=trustnode-reports
 php cli/bin/trustnode scan . --fail-on=high
 ```
 Exit code `0`: no finding at or above `--fail-on`. `1`: findings found. `2`: scan failed.
+
+Each report includes:
+- **Cover:** project, target, scan date with time zone, TrustNode version, commit scanned (`N/A (local folder)` for local scans)
+- **Summary:** overall risk rating with reason, counts by severity, top 3 actions
+- **Scope:** files scanned and skipped with reasons, checks run, checks failed
+- **Findings index & detail:** ID, severity, confidence, engine, `file:line`, masked snippet, attacker impact, fix with before/after example, CWE/CVE/fixed version
+- **Dependencies:** vulnerable package, installed version, fixed version, severity, advisory ID
+- **Changes since last scan:** new, recurring, resolved, regression, net change, posture assessment
+- **Method and limitations**
 
 ### 5. View history & run diagnostics
 ```bash

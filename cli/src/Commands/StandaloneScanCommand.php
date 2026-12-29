@@ -47,7 +47,7 @@ class StandaloneScanCommand extends Command
             ->addArgument('target', InputArgument::REQUIRED, 'GitHub repository URL or local folder path')
             ->addOption('token-env', null, InputOption::VALUE_REQUIRED, 'Environment variable containing a GitHub token for private repositories')
             ->addOption('fail-on', null, InputOption::VALUE_REQUIRED, 'Exit 1 if findings exist at or above severity (low|medium|high|critical)')
-            ->addOption('format', null, InputOption::VALUE_REQUIRED, 'Comma-separated report formats (html,json)', 'html,json')
+            ->addOption('format', null, InputOption::VALUE_REQUIRED, 'Comma-separated report formats (html,pdf,json)', 'html,pdf,json')
             ->addOption('output', 'o', InputOption::VALUE_REQUIRED, 'Report output directory', 'trustnode-reports');
     }
 
@@ -67,10 +67,10 @@ class StandaloneScanCommand extends Command
             static fn (string $f): string => strtolower(trim($f)),
             explode(',', (string) $input->getOption('format'))
         )));
-        $supportedFormats = ['html', 'json'];
+        $supportedFormats = ['html', 'pdf', 'json'];
         $formats = array_values(array_intersect($formats, $supportedFormats));
         if (empty($formats)) {
-            $output->writeln('<error>No supported report format specified. Use --format=html,json.</error>');
+            $output->writeln('<error>No supported report format specified. Use --format=html,pdf,json.</error>');
             return self::EXIT_ERROR;
         }
 
@@ -146,6 +146,7 @@ class StandaloneScanCommand extends Command
 
             // Stage 4: Write reports
             $output->writeln('[4/4] Writing reports...');
+            $scanRecord['version'] = $this->getApplication()?->getVersion() ?? '2.0.0';
             $writer = $this->reportWriter ?? new ReportWriter();
             $reportPaths = $writer->write($scanRecord, $outputDir, $formats);
 
