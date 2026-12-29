@@ -17,7 +17,7 @@ class SastScanner extends AbstractRegexScanner
                 'severity' => 'high',
                 'category' => 'SAST',
                 'cwe' => 'CWE-89',
-                'regex' => '/(?:select|insert|update|delete|where|orderBy|DB::raw)\s*\(.*[\$].*\)|["\']\s*(?:select|insert|update|delete|where)\b.*\.?\s*\$[a-zA-Z_][a-zA-Z0-9_]*(?:\[[\'"][a-zA-Z_][a-zA-Z0-9_]*[\'"]\])?|["\']\s*(?:select|insert|update|delete|where)\b[^"\']*\.?\s*\$[a-zA-Z_][a-zA-Z0-9_]*(?:\[[\'"][a-zA-Z_][a-zA-Z0-9_]*[\'"]\])?/is',
+                'regex' => '/(?:select|insert|update|delete|where|orderBy|DB::raw)\s*\([^;\n]*\$[^;\n]*\)|["\']\s*(?:select|insert|update|delete|where)\b[^"\']*["\']\s*\.\s*\$[a-zA-Z_][a-zA-Z0-9_]*(?:\[[\'"][a-zA-Z_][a-zA-Z0-9_]*[\'"]\])?|["\']\s*(?:select|insert|update|delete|where)\b[^"\']*\$[a-zA-Z_][a-zA-Z0-9_]*(?:\[[\'"][a-zA-Z_][a-zA-Z0-9_]*[\'"]\])?/is',
                 'description' => 'A raw SQL query concatenates/interpolates variables directly. This makes the application vulnerable to SQL Injection.',
                 'remediation' => 'Use parameterized queries or prepared statements instead of directly concatenating user input.',
             ],
@@ -27,7 +27,7 @@ class SastScanner extends AbstractRegexScanner
                 'severity' => 'critical',
                 'category' => 'SAST',
                 'cwe' => 'CWE-78',
-                'regex' => '/(?:shell_exec|exec|system|passthru|proc_open|popen)\s*\(.*[\$].*\)|(?:shell_exec|exec|system|passthru|proc_open|popen)\s*\(\s*["\'].*\.?\s*\$[a-zA-Z_][a-zA-Z0-9_]*/i',
+                'regex' => '/\b(?:shell_exec|exec|system|passthru|proc_open|popen)\s*\([^;\n]*\$[^;\n]*\)|\b(?:shell_exec|exec|system|passthru|proc_open|popen)\s*\(\s*["\'][^"\']*\.?\s*\$[a-zA-Z_][a-zA-Z0-9_]*/i',
                 'description' => 'The application executes system shell commands using interpolated variables. This can lead to Remote Command Execution (RCE).',
                 'remediation' => 'Avoid executing shell commands from dynamic user input. If unavoidable, use strict validation or pass arguments as an array.',
             ],
@@ -37,7 +37,7 @@ class SastScanner extends AbstractRegexScanner
                 'severity' => 'critical',
                 'category' => 'SAST',
                 'cwe' => 'CWE-95',
-                'regex' => '/\beval\s*\(.*[\$].*\)|\beval\s*\(\s*["\'].*\.?\s*\$[a-zA-Z_][a-zA-Z0-9_]*/i',
+                'regex' => '/\beval\s*\([^;\n]*\$[^;\n]*\)|\beval\s*\(\s*["\'][^"\']*\.?\s*\$[a-zA-Z_][a-zA-Z0-9_]*/i',
                 'description' => 'The eval() function executes arbitrary strings as code. If user input is passed here, it allows arbitrary code execution.',
                 'remediation' => 'Do not use eval(). Use safer alternative programming patterns or strict input whitelisting.',
             ],
@@ -47,7 +47,7 @@ class SastScanner extends AbstractRegexScanner
                 'severity' => 'medium',
                 'category' => 'SAST',
                 'cwe' => 'CWE-22',
-                'regex' => '/(?:file_get_contents|readfile|file|fopen)\s*\(\s*[\$].*(?:dir|path|file|url).*\)|(?:file_get_contents|readfile|file|fopen)\s*\(\s*["\'].*\.?\s*\$[a-zA-Z_][a-zA-Z0-9_]*/i',
+                'regex' => '/\b(?:file_get_contents|readfile|file|fopen)\s*\(\s*\$[^;\n]*(?:dir|path|file|url|page|name)[^;\n]*\)|\b(?:file_get_contents|readfile|file|fopen)\s*\(\s*["\'][^"\']*\.?\s*\$[a-zA-Z_][a-zA-Z0-9_]*/i',
                 'description' => 'Unvalidated user input is concatenated into a file system read function, potentially allowing path traversal to read arbitrary system files.',
                 'remediation' => 'Sanitize file paths using basename() or restrict operations to a whitelist of allowed files/directories.',
             ],
@@ -207,6 +207,15 @@ class SastScanner extends AbstractRegexScanner
 
     private function evaluateContext(string $matchedText, array $signals, string $scopeKey = 'global'): array
     {
+        if ($this->isUserControlledSource($matchedText)) {
+            $inlineSanitizer = $this->detectSanitizer($matchedText);
+            if ($inlineSanitizer !== null) {
+                return ['emit' => true, 'context' => "source -> sink with sanitizer detected ({$inlineSanitizer})"];
+            }
+
+            return ['emit' => true, 'context' => 'source -> sink without sanitizer (direct user-controlled input)'];
+        }
+
         $variableNames = $this->extractVariableNames($matchedText);
         $arrayProperties = $this->extractArrayProperties($matchedText);
 

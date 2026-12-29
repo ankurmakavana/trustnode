@@ -124,8 +124,9 @@ class StandaloneScanCommand extends Command
             $stats = $scanner->getLastStats();
 
             if (!empty($stats['checks_failed'])) {
+                $output->writeln('<comment>WARNING: Dependency vulnerability check could not be fully completed (do NOT treat missing dependency findings as clean):</comment>');
                 foreach ($stats['checks_failed'] as $err) {
-                    $output->writeln("<comment>WARN: {$err}</comment>");
+                    $output->writeln("<comment>  - {$err}</comment>");
                 }
             }
 

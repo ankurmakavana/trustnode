@@ -57,8 +57,18 @@ php cli/bin/trustnode doctor
 
 ---
 
+## Capabilities
+
+| Category | Status | Coverage |
+|---|---|---|
+| Code Security (SAST) | Partial | PHP static rules for SQL injection, command injection (including direct superglobal sinks such as `system($_GET["cmd"])`), `eval`, and path traversal |
+| Secret Detection | Implemented | AWS, GitHub, GitLab, Stripe, Slack, GCP, private keys, JWT, and high-entropy generic secret assignments; values are redacted in output, logs, database, and reports |
+| Dependency / SCA | Partial | Lockfiles: `composer.lock`, `package-lock.json` (v1-v3), `yarn.lock` (v1), `pnpm-lock.yaml` (v5-v9) via [OSV.dev](https://osv.dev); uses advisory severity / CVSS v3 score when available |
+| Container | Partial | `Dockerfile` (unpinned `:latest`/implicit latest, `USER root`, curl/wget pipe to shell, `ADD`) and `docker-compose` (`privileged`, Docker socket mount, `network_mode: host`) |
+| Kubernetes | Partial | Raw YAML manifests for privileged containers, `hostNetwork`, `hostPID`, `hostPath`, `allowPrivilegeEscalation`, `runAsUser: 0`, and `LoadBalancer` services |
+
 ## Data and limitations
 
-Set `TRUSTNODE_HOME` to change the local data directory. GitHub URLs require an archive download. Dependency checks send package names and versions to OSV. Review warnings for incomplete checks. Static analysis can miss issues or flag safe code. Keep reports private.
+Set `TRUSTNODE_HOME` to change the local data directory. GitHub URLs require an archive download. Dependency checks send package names and versions to OSV.dev; when OSV cannot be reached, the report shows a failed-check warning and must not be read as "no vulnerabilities". Static rules can miss issues or report false positives. Keep reports private.
 
 See the [capability baseline](SECURITY_CAPABILITY_BASELINE.md), [contribution guide](CONTRIBUTING.md), [security policy](SECURITY.md) and [Apache 2.0 license](LICENSE).

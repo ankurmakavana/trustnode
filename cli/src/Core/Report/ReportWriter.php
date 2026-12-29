@@ -89,7 +89,7 @@ HTML;
         $failedHtml = '';
         if (!empty($checksFailed)) {
             $items = implode('', array_map(static fn ($e): string => '<li>' . $esc($e) . '</li>', $checksFailed));
-            $failedHtml = "<div class=\"warning\"><strong>Checks that failed:</strong><ul>{$items}</ul></div>";
+            $failedHtml = "<div class=\"warning\"><strong>Warning: Some checks failed.</strong> Dependency or advisory results are incomplete — do NOT treat this report as \"no vulnerabilities\".<ul>{$items}</ul></div>";
         }
 
         $commit = !empty($scan['commit_sha']) ? $esc($scan['commit_sha']) : 'N/A';

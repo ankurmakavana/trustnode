@@ -40,7 +40,7 @@ class ContainerScanner implements ScannerInterface
                 'id' => 'SEC-CONTAINER-DF-LATEST',
                 'title' => 'Unpinned Base Image (latest)',
                 'severity' => 'medium',
-                'regex' => '/^FROM\s+[^\s@]+(:latest)?(\s+AS\s+[a-z0-9_-]+)?\s*$/mi',
+                'regex' => '/^FROM\s+[^\s:@]+(?::latest)?(?:\s+AS\s+[a-z0-9_-]+)?\s*$/mi',
                 'description' => 'The Dockerfile uses the "latest" tag or an implicit latest tag for its base image. This can lead to unpredictable builds and security regressions.',
                 'remediation' => 'Pin the base image to a specific version or SHA256 digest.',
             ],
