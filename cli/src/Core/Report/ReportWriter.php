@@ -22,10 +22,9 @@ class ReportWriter
 
     /**
      * @param array<string, mixed> $scanResult
-     * @param string[] $formats
      * @return string[] Paths of written report files
      */
-    public function write(array $scanResult, string $outputDir, array $formats = ['html', 'pdf', 'json']): array
+    public function write(array $scanResult, string $outputDir): array
     {
         if (!is_dir($outputDir)) {
             if (!@mkdir($outputDir, 0755, true) && !is_dir($outputDir)) {
@@ -39,25 +38,10 @@ class ReportWriter
         $timestamp = gmdate('Ymd-His');
         $baseName = "trustnode-{$safeSlug}-{$timestamp}-scan{$report['cover']['scan_id']}";
 
-        $written = [];
-        foreach ($formats as $format) {
-            $fmt = strtolower(trim($format));
-            if ($fmt === 'json') {
-                $path = rtrim($outputDir, '/\\') . DIRECTORY_SEPARATOR . $baseName . '.json';
-                file_put_contents($path, json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-                $written[] = $path;
-            } elseif ($fmt === 'html') {
-                $path = rtrim($outputDir, '/\\') . DIRECTORY_SEPARATOR . $baseName . '.html';
-                file_put_contents($path, $this->renderHtml($report, false));
-                $written[] = $path;
-            } elseif ($fmt === 'pdf') {
-                $path = rtrim($outputDir, '/\\') . DIRECTORY_SEPARATOR . $baseName . '.pdf';
-                $this->writePdf($this->renderHtml($report, true), $path);
-                $written[] = $path;
-            }
-        }
+        $path = rtrim($outputDir, '/\\') . DIRECTORY_SEPARATOR . $baseName . '.pdf';
+        $this->writePdf($this->renderHtml($report), $path);
 
-        return $written;
+        return [$path];
     }
 
     /**
@@ -249,7 +233,7 @@ class ReportWriter
     }
 
     /** @param array<string, mixed> $report */
-    private function renderHtml(array $report, bool $forPdf): string
+    public function renderHtml(array $report): string
     {
         $esc = static fn (mixed $v): string => htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
@@ -364,8 +348,7 @@ HTML;
 
         $netSign = $changes['net_change'] > 0 ? '+' . $changes['net_change'] : (string) $changes['net_change'];
         $riskClass = 'risk-' . strtolower($summary['overall_risk']);
-        $pageBreakCover = $forPdf ? 'page-break-after: always;' : 'margin-bottom: 2rem; border-bottom: 2px solid #e2e8f0; padding-bottom: 1.5rem;';
-        $bodyMargin = $forPdf ? 'margin: 0;' : 'margin: 20px auto; max-width: 960px; padding: 0 20px;';
+        $logo = base64_encode(file_get_contents(dirname(__DIR__, 3) . '/assets/trustnode.jpg'));
 
         return <<<HTML
 <!doctype html>
@@ -375,16 +358,20 @@ HTML;
 <title>TrustNode Security Report — {$esc($cover['project'])}</title>
 <style>
   @page { margin: 18mm 14mm 18mm 14mm; }
-  body { font-family: "DejaVu Sans", Arial, sans-serif; color: #0f172a; font-size: 9.5pt; line-height: 1.4; {$bodyMargin} }
+  body { font-family: "DejaVu Sans", Arial, sans-serif; color: #0f172a; font-size: 9.5pt; line-height: 1.4; margin: 0; }
   h1 { font-size: 20pt; margin: 0 0 8px 0; color: #0f172a; }
   h2 { font-size: 13pt; margin: 16px 0 8px 0; padding-bottom: 3px; border-bottom: 1.5px solid #cbd5e1; color: #0f172a; page-break-after: avoid; }
   h3 { font-size: 10.5pt; margin: 10px 0 4px 0; page-break-after: avoid; }
   p { margin: 4px 0; }
   code, .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; }
   .wrap { word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; }
-  .cover { {$pageBreakCover} padding-top: 24px; }
-  .cover-badge { display: inline-block; background: #0f172a; color: #ffffff; padding: 3px 8px; font-size: 8pt; font-weight: bold; letter-spacing: 0.5px; margin-bottom: 10px; }
+  .cover { page-break-after: always; padding-top: 42px; }
+  .cover-heading { text-align: center; margin-bottom: 36px; }
+  .cover-heading img { width: 320px; max-width: 100%; height: auto; }
+  .cover-heading h1 { margin: 24px 0 6px; color: #092354; }
+  .cover-heading p { color: #475569; }
   .cover-table { width: 100%; border-collapse: collapse; margin-top: 18px; table-layout: fixed; }
+  .cover-table { border-top: 2px solid #0575d4; }
   .cover-table th { width: 28%; background: #f8fafc; text-align: left; }
   table { width: 100%; border-collapse: collapse; margin: 8px 0 12px 0; table-layout: fixed; }
   th, td { border: 1px solid #cbd5e1; padding: 5px 6px; text-align: left; vertical-align: top; font-size: 8.5pt; word-wrap: break-word; }
@@ -419,9 +406,11 @@ HTML;
 <body>
 
 <section class="cover">
-  <div class="cover-badge">TRUSTNODE COMMUNITY EDITION</div>
-  <h1>Security Assessment Report</h1>
-  <p>Static code, secret, dependency, container, and Kubernetes analysis.</p>
+  <div class="cover-heading">
+    <img src="data:image/jpeg;base64,{$logo}" alt="TrustNode">
+    <h1>Security Assessment Report</h1>
+    <p>Source code, secrets, dependencies, containers and Kubernetes</p>
+  </div>
   <table class="cover-table">
     <tr><th>Project</th><td class="wrap">{$esc($cover['project'])}</td></tr>
     <tr><th>Target</th><td class="wrap mono">{$esc($cover['target'])}</td></tr>

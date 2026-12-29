@@ -221,9 +221,8 @@ class DetectionQualityTest extends TestCase
 
     public function test_osv_failure_shows_warning_in_html_report(): void
     {
-        $tmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'tn_report_warn_' . bin2hex(random_bytes(4));
         $writer = new ReportWriter();
-        $paths = $writer->write([
+        $model = $writer->buildReportModel([
             'id' => 1,
             'target' => '/tmp/project',
             'target_type' => 'local',
@@ -236,13 +235,10 @@ class DetectionQualityTest extends TestCase
             'severity_counts' => ['critical' => 0, 'high' => 0, 'medium' => 0, 'low' => 0, 'info' => 0],
             'lifecycle_counts' => ['new' => 0, 'recurring' => 0, 'resolved' => 0, 'regression' => 0],
             'findings' => [],
-        ], $tmpDir, ['html']);
+        ]);
 
-        $html = file_get_contents($paths[0]);
+        $html = $writer->renderHtml($model);
         $this->assertStringContainsString('do NOT treat this report as', $html);
         $this->assertStringContainsString('OSV API returned HTTP 503', $html);
-
-        @unlink($paths[0]);
-        @rmdir($tmpDir);
     }
 }

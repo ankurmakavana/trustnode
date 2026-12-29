@@ -1,40 +1,58 @@
-# TrustNode Community Edition
+# TrustNode
 
-TrustNode scans a local folder or a GitHub repository for unsafe code, exposed secrets, vulnerable dependencies and configuration issues. It saves scan history in SQLite and writes HTML and JSON reports.
+TrustNode scans a local folder or a GitHub repository for unsafe code, exposed secrets, vulnerable dependencies and configuration issues. It saves scan history in SQLite and writes one PDF per scan.
 
 ## Quick Start
 
+If the CLI is already on your PATH, run `trustnode setup` once to check requirements and initialize SQLite. TrustNode runs locally without Docker.
+
+
+
 Install Composer and PHP 8.2+ with `pdo_sqlite`, `json`, `mbstring`, `zip`, `curl`, and `openssl`.
 
-### 1. Install CLI dependencies
+### 1. Install the CLI
+
+**Linux and macOS**
 ```bash
 git clone https://github.com/ankurmakavana/trustnode.git
-cd trustnode/cli
-composer install
-cd ..
+cd trustnode
+composer install --working-dir=cli
+mkdir -p "$HOME/.local/bin"
+ln -s "$PWD/cli/bin/trustnode" "$HOME/.local/bin/trustnode"
+export PATH="$HOME/.local/bin:$PATH"
 ```
 
-### 2. Set up the local database
+Keep the checkout in place because the command links to it. If `~/.local/bin` is missing from your PATH in new terminals, add the export line to `~/.bashrc` or `~/.zshrc`. You can now run `trustnode` from any folder.
+
+**Windows (PowerShell)**
+
+From the repository root, run `composer install --working-dir=cli`. Add the full path of the `cli\bin` folder to your user PATH and open a new terminal. For the current PowerShell session:
+
+```powershell
+$env:Path = "$(Resolve-Path .\cli\bin);$env:Path"
+```
+
+### 2. Run setup once
 ```bash
-php cli/bin/trustnode setup
+trustnode setup
 ```
 
 ### 3. Scan a GitHub repository or local folder
 ```bash
-php cli/bin/trustnode scan https://github.com/owner/repo
-php cli/bin/trustnode scan path/to/folder
+trustnode scan https://github.com/owner/repo
+trustnode scan path/to/folder
 ```
 
 For a private GitHub repository, pass the name of an environment variable holding your token (never the token itself):
 ```bash
-php cli/bin/trustnode scan https://github.com/owner/private-repo --token-env=GITHUB_TOKEN
+trustnode scan https://github.com/owner/private-repo --token-env=GITHUB_TOKEN
 ```
 
 ### 4. Report & CI options
-Reports are written to `trustnode-reports/` (configurable with `--output`) in HTML, PDF, and JSON formats.
+Reports are written to `trustnode-reports/` (configurable with `--output`) as a single PDF per scan.
 ```bash
-php cli/bin/trustnode scan . --format=html,pdf,json --output=trustnode-reports
-php cli/bin/trustnode scan . --fail-on=high
+trustnode scan . --output=trustnode-reports
+trustnode scan . --fail-on=high
 ```
 Exit code `0`: no finding at or above `--fail-on`. `1`: findings found. `2`: scan failed.
 
@@ -49,8 +67,8 @@ Each report includes:
 
 ### 5. View history & run diagnostics
 ```bash
-php cli/bin/trustnode history
-php cli/bin/trustnode doctor
+trustnode history
+trustnode doctor
 ```
 
 ---
@@ -60,7 +78,7 @@ php cli/bin/trustnode doctor
 | Command | Purpose |
 |---|---|
 | `setup` | Check requirements and write permissions, create the local SQLite database in `~/.trustnode/` |
-| `scan <url or folder>` | Scan a GitHub repository URL or local folder and write reports |
+| `scan <url or folder>` | Scan a GitHub repository URL or local folder and write a PDF |
 | `history` | List earlier scans stored locally |
 | `doctor` | Diagnose local environment problems |
 

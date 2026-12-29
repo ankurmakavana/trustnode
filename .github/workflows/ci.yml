@@ -8,11 +8,16 @@ on:
 
 jobs:
   cli-tests:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
     - uses: actions/checkout@v4
 
     - name: Validate Repository Policy
+      shell: bash
       run: |
         echo "Checking repository for forbidden internal or proprietary files..."
         
@@ -75,10 +80,28 @@ jobs:
       uses: shivammathur/setup-php@v2
       with:
         php-version: '8.2'
-        extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv
+        extensions: dom, curl, libxml, mbstring, zip, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv
         coverage: none
 
     - run: composer install --no-interaction --prefer-dist
       working-directory: cli
     - run: php vendor/bin/phpunit
       working-directory: cli
+
+    - name: Check direct CLI setup and PDF output
+      shell: pwsh
+      run: |
+        $env:PATH = (Resolve-Path cli/bin).Path + [IO.Path]::PathSeparator + $env:PATH
+        $env:TRUSTNODE_HOME = Join-Path $env:RUNNER_TEMP 'tn-home'
+        New-Item -ItemType Directory 'example folder' | Out-Null
+        Set-Content 'example folder/example.php' '<?php echo 42;'
+        trustnode setup
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        trustnode scan 'example folder'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        trustnode history
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $files = @(Get-ChildItem trustnode-reports -File)
+        if ($files.Count -ne 1 -or $files[0].Extension -ne '.pdf' -or !$files[0].Length) {
+          throw 'Expected a single nonempty PDF'
+        }

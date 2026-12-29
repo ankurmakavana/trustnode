@@ -42,7 +42,7 @@ class StandaloneCliTest extends TestCase
 
     private function createApp(): Application
     {
-        $app = new Application('TrustNode Community Edition', '2.0.0');
+        $app = new Application('TrustNode', '2.0.0');
         $app->add(new SetupCommand($this->store));
         $app->add(new StandaloneScanCommand(null, $this->store));
         $app->add(new HistoryCommand($this->store));
@@ -79,24 +79,20 @@ class StandaloneCliTest extends TestCase
         $scan1 = new CommandTester($app->find('scan'));
         $scan1->execute([
             'target' => $this->fixtureDir,
-            '--format' => 'json,html',
             '--output' => $this->reportDir,
             '--fail-on' => 'high',
         ]);
         $this->assertSame(1, $scan1->getStatusCode());
         $this->assertStringNotContainsString($fakeAws, $scan1->getDisplay());
 
-        $jsonFiles = glob($this->reportDir . '/*.json');
-        $htmlFiles = glob($this->reportDir . '/*.html');
-        $this->assertCount(1, $jsonFiles);
-        $this->assertCount(1, $htmlFiles);
+        $files = glob($this->reportDir . '/*');
+        $this->assertCount(1, $files);
+        $this->assertStringEndsWith('.pdf', $files[0]);
+        $pdf = file_get_contents($files[0]);
+        $this->assertStringStartsWith('%PDF-', $pdf);
+        $this->assertStringNotContainsString($fakeAws, $pdf);
 
-        $jsonRaw = file_get_contents($jsonFiles[0]);
-        $htmlRaw = file_get_contents($htmlFiles[0]);
-        $this->assertStringNotContainsString($fakeAws, $jsonRaw);
-        $this->assertStringNotContainsString($fakeAws, $htmlRaw);
-
-        $data1 = json_decode($jsonRaw, true);
+        $data1 = $this->store->listScans()[0];
         $this->assertSame(2, $data1['findings_count']);
         $this->assertSame(2, $data1['lifecycle_counts']['new']);
 
@@ -104,7 +100,7 @@ class StandaloneCliTest extends TestCase
         $scan2 = new CommandTester($app->find('scan'));
         $scan2->execute([
             'target' => $this->fixtureDir,
-            '--format' => 'json',
+            '--format' => 'pdf',
             '--output' => $this->reportDir,
         ]);
         $this->assertSame(0, $scan2->getStatusCode());
@@ -120,7 +116,7 @@ class StandaloneCliTest extends TestCase
         $scan3 = new CommandTester($app->find('scan'));
         $scan3->execute([
             'target' => $this->fixtureDir,
-            '--format' => 'json',
+            '--format' => 'pdf',
             '--output' => $this->reportDir,
         ]);
         $this->assertSame(0, $scan3->getStatusCode());
@@ -136,7 +132,7 @@ class StandaloneCliTest extends TestCase
         $scan4 = new CommandTester($app->find('scan'));
         $scan4->execute([
             'target' => $this->fixtureDir,
-            '--format' => 'json',
+            '--format' => 'pdf',
             '--output' => $this->reportDir,
         ]);
         $this->assertSame(0, $scan4->getStatusCode());

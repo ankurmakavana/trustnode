@@ -6,7 +6,7 @@ TrustNode is an enterprise-grade, self-hosted AI-powered Vulnerability Assessmen
 
 ## Supported Versions
 
-Only the latest release of the TrustNode Community Edition is actively supported with security patches.
+Only the latest release of TrustNode is actively supported with security patches.
 
 | Version | Supported | Notes |
 | :--- | :--- | :--- |

@@ -23,7 +23,7 @@ class ReportWriterTest extends TestCase
         GitHubArchiveFetcher::removeDirectory($this->tmpDir);
     }
 
-    public function test_writes_complete_pdf_html_and_json_with_no_raw_secret(): void
+    public function test_writes_only_a_branded_pdf_with_no_raw_secret(): void
     {
         $fakeAws = 'AKIAFAKEFAKEFAKEFAKE';
         $scan = [
@@ -103,21 +103,21 @@ class ReportWriterTest extends TestCase
             ],
         ];
 
-        $paths = (new ReportWriter())->write($scan, $this->tmpDir, ['html', 'pdf', 'json']);
-        $this->assertCount(3, $paths);
-
-        [$htmlPath, $pdfPath, $jsonPath] = $paths;
-        $this->assertFileExists($htmlPath);
-        $this->assertFileExists($pdfPath);
-        $this->assertFileExists($jsonPath);
-
-        $html = file_get_contents($htmlPath);
-        $jsonRaw = file_get_contents($jsonPath);
-        $pdfRaw = file_get_contents($pdfPath);
+        $writer = new ReportWriter();
+        $paths = $writer->write($scan, $this->tmpDir);
+        $this->assertCount(1, $paths);
+        $this->assertStringEndsWith('.pdf', $paths[0]);
+        $this->assertSame($paths, glob($this->tmpDir . '/*'));
+        $pdfRaw = file_get_contents($paths[0]);
+        $model = $writer->buildReportModel($scan);
+        $html = $writer->renderHtml($model);
 
         $this->assertStringStartsWith('%PDF-', $pdfRaw);
+        $this->assertStringContainsString('data:image/jpeg;base64,', $html);
+        $this->assertStringContainsString('alt="TrustNode"', $html);
+        $this->assertStringContainsString('/Subtype /Image', $pdfRaw);
         $this->assertStringNotContainsString($fakeAws, $html);
-        $this->assertStringNotContainsString($fakeAws, $jsonRaw);
+        $this->assertStringNotContainsString($fakeAws, json_encode($model, JSON_THROW_ON_ERROR));
         $this->assertStringNotContainsString($fakeAws, $pdfRaw);
 
         // Verify local scan omits misleading server metadata
@@ -125,16 +125,15 @@ class ReportWriterTest extends TestCase
         $this->assertStringNotContainsString('Visibility: UNKNOWN', $html);
         $this->assertStringNotContainsString('LOCALSCANNER', $html);
 
-        // Verify JSON section 5 structure
-        $json = json_decode($jsonRaw, true);
-        $this->assertSame('N/A (local folder)', $json['cover']['commit_scanned']);
-        $this->assertSame('Critical', $json['summary']['overall_risk']);
-        $this->assertCount(3, $json['summary']['top_actions']);
-        $this->assertSame(15, $json['scope']['files_scanned']);
-        $this->assertSame('config/aws.php:4', $json['findings_index'][0]['location']);
-        $this->assertSame('SecretScanner', $json['findings'][0]['scanner']);
-        $this->assertSame('1.1.0', $json['dependencies'][0]['fixed_version']);
-        $this->assertSame(2, $json['changes_since_last_scan']['net_change']);
-        $this->assertArrayHasKey('method_and_limitations', $json);
+        // Verify report sections
+        $this->assertSame('N/A (local folder)', $model['cover']['commit_scanned']);
+        $this->assertSame('Critical', $model['summary']['overall_risk']);
+        $this->assertCount(3, $model['summary']['top_actions']);
+        $this->assertSame(15, $model['scope']['files_scanned']);
+        $this->assertSame('config/aws.php:4', $model['findings_index'][0]['location']);
+        $this->assertSame('SecretScanner', $model['findings'][0]['scanner']);
+        $this->assertSame('1.1.0', $model['dependencies'][0]['fixed_version']);
+        $this->assertSame(2, $model['changes_since_last_scan']['net_change']);
+        $this->assertArrayHasKey('method_and_limitations', $model);
     }
 }

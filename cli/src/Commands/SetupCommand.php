@@ -20,7 +20,7 @@ class SetupCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $output->writeln('Setting up TrustNode Community Edition...');
+        $output->writeln('Setting up TrustNode...');
 
         if (version_compare(PHP_VERSION, '8.2.0', '<')) {
             $output->writeln('<error>PHP 8.2 or higher is required. Found: ' . PHP_VERSION . '</error>');

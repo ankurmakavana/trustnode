@@ -9,7 +9,7 @@ use TrustNode\Cli\Commands\SetupCommand;
 use TrustNode\Cli\Commands\StandaloneDoctorCommand;
 use TrustNode\Cli\Commands\StandaloneScanCommand;
 
-$application = new Application('TrustNode Community Edition', '2.0.0');
+$application = new Application('TrustNode', '2.0.0');
 
 $application->add(new SetupCommand());
 $application->add(new StandaloneScanCommand());
