@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an idea or enhancement for TrustNode Community Edition
+about: Suggest an idea or enhancement for TrustNode CLI
 title: '[FEATURE] '
 labels: enhancement, feature
 assignees: ''
@@ -17,4 +17,4 @@ A clear and concise description of what you want to happen.
 A clear and concise description of any alternative solutions or features you've considered.
 
 **Additional Context**
-Add any other context or mockups about the feature request here (e.g. proposed configuration options, integration flow charts, or scanner ideas).
+Add any other context or sample commands and expected output using fake data.

@@ -40,6 +40,7 @@ docker-compose.override.yml
 
 # CLI Dependencies
 cli/vendor/
+trustnode-reports/
 
 # Internal Phase Reports
 phase_*.md

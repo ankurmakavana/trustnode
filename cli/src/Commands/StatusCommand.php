@@ -24,7 +24,6 @@ class StatusCommand extends Command
             $output->writeln("Application: " . ($data['application'] ?? 'Healthy'));
             $output->writeln("Database: " . ($data['database'] ?? 'Connected'));
             $output->writeln("Queue: " . ($data['queue'] ?? 'Available'));
-            $output->writeln("License: " . ($data['license'] ?? 'Community'));
             return Command::SUCCESS;
         } catch (\Exception $e) {
             $output->writeln("<error>TrustNode API unreachable: " . $e->getMessage() . "</error>");

@@ -2,14 +2,7 @@ version: 2
 updates:
   # Maintain dependencies for Composer (PHP)
   - package-ecosystem: "composer"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 10
-
-  # Maintain dependencies for npm/yarn
-  - package-ecosystem: "npm"
-    directory: "/"
+    directory: "/cli"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
