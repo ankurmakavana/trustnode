@@ -4,59 +4,16 @@
 require __DIR__ . '/../vendor/autoload.php';
 
 use Symfony\Component\Console\Application;
-use TrustNode\Cli\Config\ConfigManager;
-use TrustNode\Cli\Http\TrustNodeClient;
-use TrustNode\Cli\Commands\ScanCommand;
-use TrustNode\Cli\Commands\StatusCommand;
-use TrustNode\Cli\Commands\RepositoriesCommand;
-use TrustNode\Cli\Commands\FindingsCommand;
-use TrustNode\Cli\Commands\ReportCommand;
-use TrustNode\Cli\Commands\ComplianceCommand;
-use TrustNode\Cli\Commands\FixCommand;
-use TrustNode\Cli\Commands\ActivateCommand;
-use TrustNode\Cli\Commands\UpdateCommand;
-use TrustNode\Cli\Commands\DoctorCommand;
-use TrustNode\Cli\Commands\RepairCommand;
-use TrustNode\Cli\Commands\ProjectListCommand;
-use TrustNode\Cli\Commands\ProjectAddCommand;
-use TrustNode\Cli\Commands\ProjectScanCommand;
-use TrustNode\Cli\Commands\AgentWatchCommand;
-use TrustNode\Cli\Commands\AgentServiceCommand;
-// Keep existing auth commands just in case
-require_once __DIR__ . '/../src/Commands/ScanLocalUploadCommand.php';
-use TrustNode\Cli\Commands\ScanLocalUploadCommand;
-use TrustNode\Cli\Commands\LoginCommand;
-use TrustNode\Cli\Commands\LogoutCommand;
-use TrustNode\Cli\Commands\WhoamiCommand;
+use TrustNode\Cli\Commands\HistoryCommand;
+use TrustNode\Cli\Commands\SetupCommand;
+use TrustNode\Cli\Commands\StandaloneDoctorCommand;
+use TrustNode\Cli\Commands\StandaloneScanCommand;
 
-$application = new Application('TrustNode CLI', '1.0.0');
+$application = new Application('TrustNode Community Edition', '2.0.0');
 
-$configManager = new ConfigManager();
-$client = new TrustNodeClient($configManager);
-
-// Register commands
-// Project workflow: scans start only for registered projects.
-$application->add(new ProjectListCommand($client));
-$application->add(new ProjectAddCommand($client));
-$application->add(new ProjectScanCommand($client));
-$application->add(new AgentWatchCommand($client, $configManager));
-$application->add(new AgentServiceCommand($configManager));
-$application->add(new ScanCommand($client));
-$application->add(new ScanLocalUploadCommand($client, $configManager));
-$application->add(new StatusCommand($client));
-$application->add(new RepositoriesCommand($client));
-$application->add(new FindingsCommand($client));
-$application->add(new ReportCommand($client));
-$application->add(new ComplianceCommand());
-$application->add(new FixCommand($client));
-$application->add(new ActivateCommand($client));
-$application->add(new UpdateCommand());
-$application->add(new DoctorCommand($client, $configManager));
-$application->add(new RepairCommand($configManager));
-
-// Auth commands
-$application->add(new LoginCommand($client, $configManager));
-$application->add(new LogoutCommand($client, $configManager));
-$application->add(new WhoamiCommand($client));
+$application->add(new SetupCommand());
+$application->add(new StandaloneScanCommand());
+$application->add(new HistoryCommand());
+$application->add(new StandaloneDoctorCommand());
 
 $application->run();

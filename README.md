@@ -187,81 +187,58 @@ TrustNode produces structured security audit reports containing executive summar
 
 ---
 
-## Quick Start
+## Quick Start (Standalone CLI)
 
-Get started with the TrustNode CLI:
+TrustNode runs locally inside the CLI process with no server, Docker, account, or API token. Requires PHP 8.2+ with `pdo_sqlite`, `json`, `mbstring`, `zip`, `curl`, and `openssl`.
 
-### 1. Get TrustNode
+### 1. Install CLI dependencies
 ```bash
 git clone https://github.com/ankurmakavana/trustnode.git
-cd trustnode
-cd cli
+cd trustnode/cli
 composer install
 cd ..
-
-# Start the required TrustNode services
-docker compose -f compose.dev.yaml up -d
 ```
 
-### 2. Verify the CLI
+### 2. Set up the local database
 ```bash
-php cli/bin/trustnode list
-```
-*(On Windows with the batch wrapper: `.\trustnode.cmd help`)*
-
-### 3. Run a Security Scan
-```bash
-php cli/bin/trustnode scan https://github.com/org/repo.git
-```
-*Dispatches multi-engine static analysis across SAST, Secrets, Dependencies (SCA), Docker configurations, and Kubernetes manifests, returning the assigned scan ID.*
-
-### 4. Check Scan Status
-```bash
-php cli/bin/trustnode scan status <scan-id>
+php cli/bin/trustnode setup
 ```
 
-### 5. Inspect Findings
+### 3. Scan a GitHub repository or local folder
 ```bash
-php cli/bin/trustnode findings
+php cli/bin/trustnode scan https://github.com/owner/repo
+php cli/bin/trustnode scan path/to/folder
 ```
 
-### 6. Generate & Download Report
+For a private GitHub repository, pass the name of an environment variable holding your token (never the token itself):
 ```bash
-# Request report generation
-php cli/bin/trustnode report <scan-id>
+php cli/bin/trustnode scan https://github.com/owner/private-repo --token-env=GITHUB_TOKEN
+```
 
-# Download the compiled PDF report
-php cli/bin/trustnode report download <scan-id> --output="./report.pdf"
+### 4. Report & CI options
+Reports are written to `trustnode-reports/` (configurable with `--output`).
+```bash
+php cli/bin/trustnode scan . --format=html,json --output=trustnode-reports
+php cli/bin/trustnode scan . --fail-on=high
+```
+Exit code `0`: no finding at or above `--fail-on`. `1`: findings found. `2`: scan failed.
+
+### 5. View history & run diagnostics
+```bash
+php cli/bin/trustnode history
+php cli/bin/trustnode doctor
 ```
 
 ---
 
-## Using TrustNode
+## Commands
 
-TrustNode is primarily operated through its command-line interface. The CLI supports repository scanning, scan status inspection, findings retrieval, report generation, and report download.
-
-### Authentication & Diagnostics
-
-When interacting with authenticated or remote TrustNode instances:
-
-```bash
-# Authenticate CLI session
-php cli/bin/trustnode login --token="<your-api-token>"
-
-# Verify active authenticated identity
-php cli/bin/trustnode whoami
-
-# Check CLI connectivity and configuration health
-php cli/bin/trustnode doctor
-```
-
-### Local Project Scanning
-
-To scan a local project directory directly from PowerShell without Git remotes:
-```powershell
-.\local_scan.ps1 -Target "C:\path\to\your\project" -InstallDir "C:\path\to\trustnode"
-```
-*Validates the path, archives source code respecting safety limits (50k files, 200 MB max), uploads to the scan API, monitors progress, and outputs findings directly to the console.*
+| Command | Purpose |
+|---|---|
+| `setup` | Check requirements and write permissions, create the local SQLite database in `~/.trustnode/` |
+| `scan <url or folder>` | Scan a GitHub repository URL or local folder and write reports |
+| `history` | List earlier scans stored locally |
+| `doctor` | Diagnose local environment problems |
 
 ---
 
