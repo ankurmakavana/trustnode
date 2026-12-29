@@ -8,6 +8,8 @@ use TrustNode\Cli\Commands\HistoryCommand;
 use TrustNode\Cli\Commands\SetupCommand;
 use TrustNode\Cli\Commands\StandaloneDoctorCommand;
 use TrustNode\Cli\Commands\StandaloneScanCommand;
+use TrustNode\Cli\Commands\UninstallCommand;
+use TrustNode\Cli\Commands\UpdateCommand;
 
 $application = new Application('TrustNode', '2.0.0');
 
@@ -15,5 +17,7 @@ $application->add(new SetupCommand());
 $application->add(new StandaloneScanCommand());
 $application->add(new HistoryCommand());
 $application->add(new StandaloneDoctorCommand());
+$application->add(new UpdateCommand());
+$application->add(new UninstallCommand());
 
 $application->run();

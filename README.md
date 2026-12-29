@@ -8,7 +8,7 @@ If the CLI is already on your PATH, run `trustnode setup` once to check requirem
 
 
 
-Install Composer and PHP 8.2+ with `pdo_sqlite`, `json`, `mbstring`, `zip`, `curl`, and `openssl`.
+Install Git, Composer and PHP 8.2+ with `pdo_sqlite`, `json`, `mbstring`, `zip`, `curl`, and `openssl`.
 
 ### 1. Install the CLI
 
@@ -77,10 +77,44 @@ trustnode doctor
 
 | Command | Purpose |
 |---|---|
-| `setup` | Check requirements and write permissions, create the local SQLite database in `~/.trustnode/` |
-| `scan <url or folder>` | Scan a GitHub repository URL or local folder and write a PDF |
-| `history` | List earlier scans stored locally |
-| `doctor` | Diagnose local environment problems |
+| `trustnode setup` | Check requirements and initialize local SQLite storage |
+| `trustnode scan <url or folder>` | Scan a GitHub repository or local folder and write one PDF |
+| `trustnode history --limit=5` | Show the last five scans (default 20 without `--limit`) |
+| `trustnode doctor` | Diagnose local environment problems |
+| `trustnode update --check` | Check for changes on `origin/main` without installing them |
+| `trustnode update` | Apply the latest fast-forward update and install locked CLI dependencies |
+| `trustnode uninstall` | Confirm removal of the launcher, local history and advisory cache |
+| `trustnode list` | List available commands |
+| `trustnode help scan` | Show usage for a command, e.g. `scan` |
+| `trustnode completion bash` | Print a shell completion script |
+| `trustnode --version` | Print the CLI version |
+
+## Update
+
+Run from any folder with Git and Composer on your PATH. The command uses the installation checkout and its configured `origin`. Verify that remote points to the TrustNode source you trust.
+
+```sh
+trustnode update --check
+trustnode update
+```
+
+Use a clean `main` checkout. The updater stops on tracked edits or divergent commits. It never resets your checkout. If Composer fails after the code changes, run `composer install --working-dir=cli` from the checkout root before using the CLI again.
+
+For older installations where `trustnode update` is missing, run these commands once from the TrustNode checkout on `main`:
+
+```sh
+git pull --ff-only origin main
+composer install --working-dir=cli
+trustnode list
+```
+
+## Uninstall
+
+Run `trustnode uninstall` and review the paths before confirming. Stop active scans first. Use `trustnode uninstall --yes` for unattended removal. This permanently deletes scan history in the active TrustNode home (`TRUSTNODE_HOME` or `~/.trustnode`) and its OSV cache.
+
+The command removes the Linux/macOS link in `~/.local/bin` if it points to this installation. On Windows, remove the checkout's `cli\bin` entry from your user PATH. Open a new terminal after changing PATH.
+
+To finish removing the program and its Composer dependencies, delete the checkout manually after saving any local changes and reports. PDFs in other folders stay in place. PHP and Composer are shared system tools.
 
 ---
 

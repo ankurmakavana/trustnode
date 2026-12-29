@@ -1,73 +1,90 @@
 <?php
 
+declare(strict_types=1);
+
 namespace TrustNode\Cli\Commands;
 
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use GuzzleHttp\Client;
-use ZipArchive;
+use Symfony\Component\Console\Style\SymfonyStyle;
 
-#[\Symfony\Component\Console\Attribute\AsCommand(name: 'update', description: 'Update TrustNode to the latest release')]
-class UpdateCommand extends Command
+#[AsCommand(name: 'update', description: 'Update the installed checkout from origin/main')]
+final class UpdateCommand extends Command
 {
+    public function __construct(private readonly string $root = __DIR__ . '/../../..')
+    {
+        parent::__construct();
+    }
+
+    protected function configure(): void
+    {
+        $this->addOption('check', null, InputOption::VALUE_NONE, 'Check for updates without installing them');
+    }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $platformUrl = 'https://trustnode.in';
-        $client = new Client(['base_uri' => $platformUrl]);
-
-        $output->writeln('<info>Checking for updates...</info>');
-
-        try {
-            $response = $client->get('/api/v1/releases/latest', [
-                'headers' => [
-                    'Accept' => 'application/json'
-                ]
-            ]);
-
-            $data = json_decode($response->getBody()->getContents(), true);
-            if (!isset($data['download_url'])) {
-                $output->writeln('<error>Failed to parse release metadata.</error>');
-                return Command::FAILURE;
-            }
-
-            $downloadUrl = $data['download_url'];
-            $version = $data['version'];
-            
-            $output->writeln("<info>Found latest version: {$version}. Downloading...</info>");
-
-            $tempZip = '/tmp/trustnode-release.zip';
-            $client->get($downloadUrl, ['sink' => $tempZip]);
-
-            $output->writeln('<info>Extracting artifact...</info>');
-            
-            $zip = new ZipArchive;
-            if ($zip->open($tempZip) === TRUE) {
-                // Extract to the application root directory inside the container
-                $zip->extractTo(base_path());
-                $zip->close();
-                unlink($tempZip);
-            } else {
-                $output->writeln('<error>Failed to extract release zip.</error>');
-                return Command::FAILURE;
-            }
-
-            $output->writeln('<info>Updating dependencies and database...</info>');
-            
-            // Run composer install and migrations
-            shell_exec('composer install --no-interaction --prefer-dist 2>&1');
-            shell_exec('php artisan migrate --force 2>&1');
-            
-            // Run build if needed (assuming node is available or pre-built in zip)
-            // For artifact-based, usually vendor and public/build are included.
-
-            $output->writeln("<info>TrustNode updated to version {$version} successfully!</info>");
-            return Command::SUCCESS;
-
-        } catch (\Exception $e) {
-            $output->writeln('<error>[ERROR] Unable to check for updates.</error>');
-            $output->writeln('<error>Please try again later.</error>');
-            return Command::FAILURE;
+        $io = new SymfonyStyle($input, $output);
+        if (!is_dir($this->root . '/.git') && !is_file($this->root . '/.git')) {
+            $io->error('Updates require a Git checkout of TrustNode.');
+            return self::FAILURE;
         }
+
+        $check = $input->getOption('check');
+        if (!$check && $this->runTool(['git', 'branch', '--show-current']) !== 'main') {
+            $io->error('Switch the TrustNode checkout to main before updating.');
+            return self::FAILURE;
+        }
+        if (!$check && $this->runTool(['git', 'status', '--porcelain', '--untracked-files=no']) !== '') {
+            $io->error('Commit or stash tracked changes in the TrustNode checkout before updating.');
+            return self::FAILURE;
+        }
+
+        $io->text('Checking origin/main...');
+        $this->runTool(['git', 'fetch', '--quiet', '--no-tags', 'origin', 'refs/heads/main']);
+        $current = $this->runTool(['git', 'rev-parse', 'HEAD']);
+        $latest = $this->runTool(['git', 'rev-parse', 'FETCH_HEAD']);
+        if ($current === $latest) {
+            $io->text('TrustNode is up to date.');
+            return self::SUCCESS;
+        }
+        if ($this->runTool(['git', 'merge-base', 'HEAD', $latest]) !== $current) {
+            $io->error('Local commits differ from origin/main. Review the checkout manually.');
+            return self::FAILURE;
+        }
+
+        $io->text('Update available: ' . substr($current, 0, 8) . ' -> ' . substr($latest, 0, 8));
+        if ($check) {
+            return self::SUCCESS;
+        }
+
+        $this->runTool(['composer', '--version']);
+        $this->runTool(['git', 'merge', '--ff-only', '--no-overwrite-ignore', $latest]);
+        try {
+            $this->runTool(['composer', 'install', '--working-dir=cli', '--no-interaction', '--no-plugins', '--no-scripts', '--prefer-dist']);
+        } catch (\RuntimeException $e) {
+            $io->error($e->getMessage());
+            $io->text('Code updated. Retry composer install --working-dir=cli from ' . realpath($this->root));
+            return self::FAILURE;
+        }
+        $io->success('TrustNode updated to ' . substr($latest, 0, 8));
+        return self::SUCCESS;
+    }
+
+    private function runTool(array $command): string
+    {
+        $process = proc_open($command, [['pipe', 'r'], ['pipe', 'w'], ['redirect', 1]], $pipes, $this->root);
+        if (!is_resource($process)) {
+            throw new \RuntimeException("Cannot start {$command[0]}.");
+        }
+        fclose($pipes[0]);
+        $result = stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        if (proc_close($process) !== 0) {
+            throw new \RuntimeException("{$command[0]} failed: " . trim($result));
+        }
+        return trim($result);
     }
 }
